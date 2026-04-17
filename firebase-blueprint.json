@@ -1,0 +1,146 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile and statistics",
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "won": { "type": "number" },
+        "lost": { "type": "number" },
+        "level": { "type": "number" },
+        "playTime": { "type": "number", "description": "Seconds played" },
+        "isOnline": { "type": "boolean" },
+        "lastActive": { "type": "string", "format": "date-time" },
+        "isBanned": { "type": "boolean" },
+        "violationsCount": { "type": "number" },
+        "friends": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "uid": { "type": "string" },
+              "name": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "GlobalMessage": {
+      "title": "GlobalMessage",
+      "description": "A global chat message or challenge",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["text", "pvp_challenge"] },
+        "text": { "type": "string" },
+        "senderUid": { "type": "string" },
+        "senderName": { "type": "string" },
+        "senderAvatar": { "type": "string" },
+        "targetName": { "type": "string" },
+        "matchId": { "type": "string" },
+        "numRounds": { "type": "number", "default": 1 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["type", "text", "senderUid", "senderName", "createdAt"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "A chat message within a match",
+      "type": "object",
+      "properties": {
+        "text": { "type": "string" },
+        "senderUid": { "type": "string" },
+        "senderName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["text", "senderUid", "senderName", "createdAt"]
+    },
+    "Match": {
+      "title": "Match",
+      "description": "Multiplayer match data",
+      "type": "object",
+      "properties": {
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["waiting", "playing", "finished"]
+        },
+        "player1": {
+          "type": "string",
+          "description": "UID of player 1"
+        },
+        "player2": {
+          "type": "string",
+          "description": "UID of player 2"
+        },
+        "player1Name": {
+          "type": "string"
+        },
+        "player2Name": {
+          "type": "string"
+        },
+        "targetWord": {
+          "type": "string"
+        },
+        "player1Guesses": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "player2Guesses": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "winner": {
+          "type": "string"
+        },
+        "numRounds": { "type": "number", "default": 1 },
+        "p1Wins": { "type": "number", "default": 0 },
+        "p2Wins": { "type": "number", "default": 0 },
+        "roundsPlayed": { "type": "number", "default": 0 },
+        "isSpectatable": { "type": "boolean", "default": true }
+      },
+      "required": ["status", "player1", "player1Name", "targetWord", "createdAt"]
+    },
+    "WordList": {
+      "title": "WordList",
+      "description": "User created custom word lists",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "words": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "words", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "User profiles and stats"
+    },
+    "/global_chat/{messageId}": {
+      "schema": { "$ref": "#/entities/GlobalMessage" },
+      "description": "Global chat messages"
+    },
+    "/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/Match" },
+      "description": "Contains multiplayer matches."
+    },
+    "/matches/{matchId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/Message" },
+      "description": "Chat messages within a match"
+    },
+    "/word_lists/{listId}": {
+      "schema": { "$ref": "#/entities/WordList" },
+      "description": "Custom word lists created by users"
+    }
+  }
+}

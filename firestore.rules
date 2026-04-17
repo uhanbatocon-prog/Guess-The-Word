@@ -1,0 +1,147 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+       return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+       return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          (request.auth.token.email == "vietducym1@gmail.com" && request.auth.token.email_verified == true));
+    }
+    
+    function hasRequiredFields(fields) {
+       return request.resource.data.keys().hasAll(fields);
+    }
+    
+    function hasOnlyAllowedFields(fields) {
+       return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function isValidEmail(email) {
+       return email is string &&
+         email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+    
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+    
+    function isValidUser(data) {
+      return hasOnlyAllowedFields(['uid', 'displayName', 'photoURL', 'won', 'lost', 'level', 'playTime', 'friends', 'role', 'isOnline', 'lastActive', 'isBanned', 'violationsCount', 'played', 'currentStreak', 'maxStreak', 'guessDistribution', 'updatedAt']) &&
+             (data.displayName is string && data.displayName.size() < 100) &&
+             (data.photoURL is string && (data.photoURL.size() == 0 || data.photoURL.matches("^https://.*") || data.photoURL.matches("^http://.*"))) &&
+             (data.won is number) &&
+             (data.lost is number) &&
+             (data.level is number) &&
+             (data.playTime is number) &&
+             (data.friends is list) &&
+             (!('isBanned' in data) || data.isBanned is bool) &&
+             (!('violationsCount' in data) || data.violationsCount is number) &&
+             (!('played' in data) || data.played is number) &&
+             (!('currentStreak' in data) || data.currentStreak is number) &&
+             (!('maxStreak' in data) || data.maxStreak is number) &&
+             (!('guessDistribution' in data) || data.guessDistribution is list) &&
+             (!('updatedAt' in data) || data.updatedAt is number) &&
+             (!('isOnline' in data) || data.isOnline is bool) &&
+             (!('lastActive' in data) || data.lastActive is string) &&
+             (!('uid' in data) || (data.uid is string && data.uid == request.auth.uid));
+    }
+
+    function isBanned() {
+      let path = /databases/$(database)/documents/users/$(request.auth.uid);
+      return exists(path) && get(path).data.isBanned == true;
+    }
+
+    function isValidMatch(data) {
+      return (data.status in ['waiting', 'playing', 'finished']) &&
+             data.player1 is string && data.player1.size() > 0 &&
+             data.player1Name is string && data.player1Name.size() > 0 && data.player1Name.size() < 50 &&
+             data.targetWord is string && data.targetWord.size() >= 4 && data.targetWord.size() <= 6 &&
+             (!('numRounds' in data) || data.numRounds is number) &&
+             (!('p1Wins' in data) || data.p1Wins is number) &&
+             (!('p2Wins' in data) || data.p2Wins is number) &&
+             (!('roundsPlayed' in data) || data.roundsPlayed is number) &&
+             (!('isSpectatable' in data) || data.isSpectatable is bool);
+    }
+
+    function isValidMessage(data) {
+      return (data.text is string && data.text.size() > 0 && data.text.size() <= 200) &&
+             (data.senderUid is string && data.senderUid == request.auth.uid) &&
+             (data.senderName is string && data.senderName.size() > 0 && data.senderName.size() < 50);
+    }
+
+    function isValidGlobalMessage(data) {
+      return isValidMessage(data) &&
+             data.type in ['text', 'pvp_challenge'] &&
+             (!('targetName' in data) || (data.targetName is string && data.targetName.size() < 100)) &&
+             (!('matchId' in data) || (data.matchId is string && data.matchId.size() < 50)) &&
+             (!('senderAvatar' in data) || (data.senderAvatar is string && data.senderAvatar.size() < 500)) &&
+             (!('numRounds' in data) || data.numRounds is number);
+    }
+
+    function isValidWordList(data) {
+      return hasOnlyAllowedFields(['userId', 'name', 'words', 'createdAt']) &&
+             data.userId == request.auth.uid &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 50 &&
+             data.words is list && data.words.size() > 0 && data.words.size() <= 100;
+    }
+
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if isOwner(userId) && isValidUser(request.resource.data) && (request.resource.data.role == 'user' || isAdmin());
+      allow update: if isOwner(userId) && isValidUser(request.resource.data) && (request.resource.data.role == resource.data.role || isAdmin());
+    }
+
+    match /word_lists/{listId} {
+      allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() && !isBanned() && isValidWordList(request.resource.data);
+      allow update: if isAuthenticated() && !isBanned() && resource.data.userId == request.auth.uid && isValidWordList(request.resource.data);
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    match /global_chat/{messageId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && !isBanned() && 
+        hasRequiredFields(['text', 'senderUid', 'senderName', 'createdAt', 'type']) &&
+        isValidGlobalMessage(request.resource.data);
+    }
+
+    match /matches/{matchId} {
+      allow read: if isAuthenticated();
+      
+      allow create: if isAuthenticated() && !isBanned() &&
+                    hasRequiredFields(['status', 'player1', 'player1Name', 'targetWord', 'createdAt', 'player1Guesses', 'player2Guesses']) &&
+                    request.resource.data.player1 == request.auth.uid &&
+                    request.resource.data.status == 'waiting' &&
+                    isValidMatch(request.resource.data);
+                    
+      allow update: if isAuthenticated() && !isBanned() &&
+                    isValidMatch(request.resource.data) && (
+                      // Joining a match
+                      (resource.data.status == 'waiting' && request.resource.data.status == 'playing' && request.resource.data.player2 == request.auth.uid) ||
+                      // Updating guesses
+                      (resource.data.status == 'playing' && (request.auth.uid == resource.data.player1 || request.auth.uid == resource.data.player2)) ||
+                      // Finishing or updating round state (only players)
+                      (request.resource.data.status == 'finished' || request.auth.uid == resource.data.player1 || request.auth.uid == resource.data.player2)
+                    );
+
+      match /messages/{messageId} {
+        allow read: if isAuthenticated(); // Allow spectators to see chat
+        allow create: if isAuthenticated() && !isBanned() &&
+          hasRequiredFields(['text', 'senderUid', 'senderName', 'createdAt']) &&
+          isValidMessage(request.resource.data); 
+      }
+    }
+  }
+}

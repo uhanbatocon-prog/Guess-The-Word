@@ -1,0 +1,96 @@
+@import url('https://fonts.googleapis.com/css2?family=VT323&display=swap');
+@import "tailwindcss";
+
+@theme {  
+  --color-bg-main: #1E1E1E;
+  --color-bg-card: #2E2E2E;
+  --color-accent-green: #55FF55;
+  --color-accent-yellow: #FFFF55;
+  --color-accent-red: #FF5555;
+  --color-text-primary: #FFFFFF;
+  --color-text-muted: #AAAAAA;
+
+  --font-sans: 'VT323', monospace;
+  --font-mono: 'VT323', monospace;
+}
+
+body {
+  background-color: var(--color-bg-main);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  user-select: none;
+}
+
+.mc-font { font-family: 'VT323', monospace; }
+.mc-block {
+  border-width: 4px;
+  border-style: solid;
+  box-shadow: 2px 2px 5px rgba(0,0,0,0.5);
+}
+.mc-btn:active {
+  transform: scale(0.95);
+  box-shadow: none;
+}
+@keyframes heartbeatPulse {
+  0% { opacity: 0; transform: scale(1); }
+  15% { opacity: 0.6; transform: scale(1.01); }
+  30% { opacity: 0; transform: scale(1); }
+  45% { opacity: 0.6; transform: scale(1.01); }
+  100% { opacity: 0; transform: scale(1); }
+}
+.heartbeat-overlay {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  box-shadow: inset 0 0 150px rgba(220, 0, 0, 0.4);
+}
+@keyframes shake {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  10%, 30%, 50%, 70%, 90% { transform: translate(-3px, -2px) rotate(-1deg); }
+  20%, 40%, 60%, 80% { transform: translate(3px, 2px) rotate(1deg); }
+}
+.animate-shake {
+  animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+}
+
+@keyframes winSparkle {
+  0% { transform: scale(0) rotate(0deg); opacity: 0; }
+  50% { transform: scale(1.2) rotate(180deg); opacity: 1; }
+  100% { transform: scale(1) rotate(360deg); opacity: 0; }
+}
+
+.animate-win-sparkle {
+  animation: winSparkle 0.8s ease-out forwards;
+}
+
+@keyframes fireworks {
+  0% { transform: translateY(100vh) scale(0); opacity: 1; }
+  50% { transform: translateY(20vh) scale(1.5); opacity: 1; }
+  60% { transform: translateY(20vh) scale(2); opacity: 0.8; }
+  100% { transform: translateY(20vh) scale(4); opacity: 0; }
+}
+
+.animate-fireworks {
+  animation: fireworks 1.5s ease-out forwards;
+}
+
+@keyframes gameOverDarken {
+  0% { background-color: transparent; }
+  100% { background-color: rgba(0, 0, 0, 0.7); }
+}
+
+.animate-game-over-bg {
+  animation: gameOverDarken 2s forwards;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  height: 8px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: #333333;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #C6C6C6;
+  border: 2px solid #555555;
+}
